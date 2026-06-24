@@ -1,0 +1,22 @@
+/* Variables de color del proyecto */
+:root {
+  --gqr-primary:   #1a1a2e;
+  --gqr-accent:    #e94560;
+  --gqr-surface:   #16213e;
+  --gqr-text:      #eaeaea;
+}
+
+* {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Navbar */
+.navbar-gqr {
+  background-color: var(--gqr-primary);
+}
+
+/* Cards con borde sutil */
+.card {
+  border-radius: 10px;
+}
