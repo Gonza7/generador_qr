@@ -1,7 +1,11 @@
 <?php
 require_once '../includes/db.php';
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_lifetime', 0);
+    ini_set('session.gc_maxlifetime', 3600);
+    session_start();
+}
 
 header('Content-Type: application/json');
 

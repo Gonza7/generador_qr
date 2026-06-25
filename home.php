@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Generador QR - FRTDF</title>
+  <title>Sistema QR - FRTDF</title>
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/app.css">
@@ -16,7 +16,7 @@
     <div class="container-fluid px-3">
 
       <!-- Logo / Título -->
-      <a class="navbar-brand text-white fw-semibold d-flex align-items-center gap-2 py-2" href="#">
+      <a class="navbar-brand text-white fw-semibold d-flex align-items-center gap-2 py-2" href="#" id="btnHome">
         <img src="assets/img/logo.png" alt="Logo UTN" height="36">
       </a>
 
@@ -52,11 +52,20 @@
     Universidad Tecnológica Nacional — Facultad Regional Tierra del Fuego
   </footer>
 
+  <script>
+    sessionStorage.setItem('user', JSON.stringify(<?php echo json_encode([
+        'first_name' => $_SESSION['first_name'],
+        'last_name'  => $_SESSION['last_name'],
+        'level'      => (int)$_SESSION['level'],
+        'pages'      => $_SESSION['pages']
+    ]); ?>));
+  </script>
   <script src="js/bootstrap.bundle.min.js"></script>
   <script src="js/api.js"></script>
   <script src="js/users.js"></script>
   <script src="js/courses.js"></script>
   <script src="js/graduates.js"></script>
   <script src="js/home.js"></script>
+  <script src="js/reports.js"></script>
 </body>
 </html>

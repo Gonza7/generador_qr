@@ -1,5 +1,9 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_lifetime', 0);
+    ini_set('session.gc_maxlifetime', 3600);
+    session_start();
+}
 if (isset($_SESSION['user_id'])) {
     header('Location: /gqr/home.php');
     exit;
@@ -10,7 +14,7 @@ if (isset($_SESSION['user_id'])) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GQR — Iniciar sesión</title>
+  <title>Sistema QR — Iniciar sesión</title>
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/app.css">
