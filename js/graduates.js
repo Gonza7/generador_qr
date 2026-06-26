@@ -12,16 +12,15 @@ document.addEventListener('pageloaded', () => {
 
         const hideForm = () => {
             document.getElementById('personForm').classList.add('d-none');
-            ['regFirstName','regLastName','regDni','regBirthday'].forEach(id => {
+            ['regFirstName', 'regLastName', 'regDni', 'regBirthday'].forEach(id => {
                 document.getElementById(id).value = '';
             });
             document.querySelectorAll('input[name=regSex]').forEach(r => r.checked = false);
             document.getElementById('registerAlert').innerHTML = '';
         };
 
-        // Buscar por DNI
         document.getElementById('btnSearchDni')?.addEventListener('click', async () => {
-            const dni    = document.getElementById('searchDni').value.trim();
+            const dni = document.getElementById('searchDni').value.trim();
             const result = document.getElementById('searchResult');
 
             if (!dni) {
@@ -53,11 +52,10 @@ document.addEventListener('pageloaded', () => {
 
         document.getElementById('btnCancelRegister')?.addEventListener('click', () => {
             hideForm();
-            document.getElementById('searchDni').value       = '';
+            document.getElementById('searchDni').value = '';
             document.getElementById('searchResult').innerHTML = '';
         });
 
-        // Registrar persona
         document.getElementById('btnRegisterPerson')?.addEventListener('click', async () => {
             const body = {
                 first_name: document.getElementById('regFirstName').value.trim(),
@@ -81,16 +79,59 @@ document.addEventListener('pageloaded', () => {
     // ── Listado ───────────────────────────────────────────────
 
     const initList = () => {
-        const certsModal      = new bootstrap.Modal(document.getElementById('certsModal'));
-        const qrModal         = new bootstrap.Modal(document.getElementById('qrModal'));
-        const deleteModal     = new bootstrap.Modal(document.getElementById('deletePersonModal'));
-        let currentPage       = 0;
-        let searchTerm        = '';
-        let selectedPersonId  = null;
+        const certsModal  = new bootstrap.Modal(document.getElementById('certsModal'));
+        const qrModal     = new bootstrap.Modal(document.getElementById('qrModal'));
+        const deleteModal = new bootstrap.Modal(document.getElementById('deletePersonModal'));
+        let currentPage      = 0;
+        let searchTerm       = '';
+        let selectedPersonId = null;
+        let rowsPerPage      = 10;
+
+        const renderPagination = (total) => {
+            const pages = Math.ceil(total / rowsPerPage);
+            const pag   = document.getElementById('graduatesPagination');
+            if (!pag) return;
+
+            pag.innerHTML = `
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <select class="form-select form-select-sm" id="rowsPerPageSelect" style="width:auto;">
+                        <option value="10"  ${rowsPerPage === 10  ? 'selected' : ''}>10 filas</option>
+                        <option value="20"  ${rowsPerPage === 20  ? 'selected' : ''}>20 filas</option>
+                        <option value="50"  ${rowsPerPage === 50  ? 'selected' : ''}>50 filas</option>
+                        <option value="100" ${rowsPerPage === 100 ? 'selected' : ''}>100 filas</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline-dark" id="btnPrevPage" ${currentPage === 0 ? 'disabled' : ''}>
+                        <i class="bi bi-chevron-left"></i> Anterior
+                    </button>
+                    <span class="text-muted small">Página ${currentPage + 1} de ${pages || 1}</span>
+                    <button class="btn btn-sm btn-outline-dark" id="btnNextPage" ${currentPage >= pages - 1 ? 'disabled' : ''}>
+                        Siguiente <i class="bi bi-chevron-right"></i>
+                    </button>
+                    <span class="text-muted small ms-2">${total} registro(s)</span>
+                </div>`;
+
+            document.getElementById('btnPrevPage')?.addEventListener('click', () => loadPeople(currentPage - 1));
+            document.getElementById('btnNextPage')?.addEventListener('click', () => loadPeople(currentPage + 1));
+            document.getElementById('rowsPerPageSelect')?.addEventListener('change', function () {
+                rowsPerPage = parseInt(this.value);
+                loadPeople(0);
+            });
+        };
+
+        document.getElementById('btnGoRegisterPerson')?.addEventListener('click', () => {
+            fetch('graduates_register.php')
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('content').innerHTML = html;
+                    document.dispatchEvent(new CustomEvent('pageloaded'));
+                });
+        });
 
         const loadPeople = async (page = 0) => {
             currentPage = page;
-            const data  = await api.get(`${ctrl}?action=list&page=${page}&s=${encodeURIComponent(searchTerm)}`);
+            const data  = await api.get(
+                `${ctrl}?action=list&page=${page}&s=${encodeURIComponent(searchTerm)}&limit=${rowsPerPage}`
+            );
             const tbody = document.getElementById('graduatesTableBody');
 
             if (!data.people?.length) {
@@ -104,29 +145,18 @@ document.addEventListener('pageloaded', () => {
                     <td>${p.last_name}, ${p.first_name}</td>
                     <td>${p.dni}</td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-outline-primary btnViewCerts"
-                                data-id="${p.person_id}">
+                        <button class="btn btn-sm btn-outline-primary btnViewCerts" data-id="${p.person_id}">
                             <i class="bi bi-award me-1"></i>${p.cert_count}
                         </button>
                     </td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-outline-danger btnDeletePerson"
-                                data-id="${p.person_id}">
+                        <button class="btn btn-sm btn-outline-danger btnDeletePerson" data-id="${p.person_id}">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
                 </tr>`).join('');
 
-            const pages = Math.ceil(data.total / 10);
-            const pag   = document.getElementById('graduatesPagination');
-            pag.innerHTML = '';
-            for (let i = 0; i < pages; i++) {
-                const btn = document.createElement('button');
-                btn.className   = `btn btn-sm ${i === page ? 'btn-dark' : 'btn-outline-dark'}`;
-                btn.textContent = i + 1;
-                btn.addEventListener('click', () => loadPeople(i));
-                pag.appendChild(btn);
-            }
+            renderPagination(data.total);
         };
 
         const loadCerts = async (person_id) => {
@@ -152,8 +182,7 @@ document.addEventListener('pageloaded', () => {
                     <td>${c.certification_date}</td>
                     <td>${qrBtn}</td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-outline-danger btnDeleteCert"
-                                data-id="${c.cert_id}">
+                        <button class="btn btn-sm btn-outline-danger btnDeleteCert" data-id="${c.cert_id}">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
@@ -161,7 +190,6 @@ document.addEventListener('pageloaded', () => {
             }).join('');
         };
 
-        // Cargar cursos en el select del modal
         const loadCoursesSelect = async () => {
             const data = await api.get(`${ctrl}?action=select_courses`);
             const sel  = document.getElementById('certCourse');
@@ -171,7 +199,6 @@ document.addEventListener('pageloaded', () => {
             });
         };
 
-        // Abrir modal certificaciones
         document.getElementById('graduatesTableBody')?.addEventListener('click', async (e) => {
             const btnCerts = e.target.closest('.btnViewCerts');
             if (btnCerts) {
@@ -187,7 +214,6 @@ document.addEventListener('pageloaded', () => {
                 certsModal.show();
             }
 
-            // Eliminar persona
             const btnDel = e.target.closest('.btnDeletePerson');
             if (btnDel) {
                 const data = await api.get(`${ctrl}?action=single_person&id=${btnDel.dataset.id}`);
@@ -203,7 +229,6 @@ document.addEventListener('pageloaded', () => {
             }
         });
 
-        // Agregar certificación
         document.getElementById('btnAddCert')?.addEventListener('click', async () => {
             const body = {
                 person_id:          parseInt(selectedPersonId),
@@ -221,9 +246,7 @@ document.addEventListener('pageloaded', () => {
             }
         });
 
-        // Eventos dentro del modal de certificaciones
         document.getElementById('certsTableBody')?.addEventListener('click', async (e) => {
-            // Ver QR
             const btnQr = e.target.closest('.btnViewQr');
             if (btnQr) {
                 document.getElementById('qrModalBody').innerHTML =
@@ -233,7 +256,6 @@ document.addEventListener('pageloaded', () => {
                 qrModal.show();
             }
 
-            // Eliminar certificación
             const btnDelCert = e.target.closest('.btnDeleteCert');
             if (btnDelCert) {
                 if (!confirm('¿Eliminar esta certificación?')) return;
@@ -246,7 +268,6 @@ document.addEventListener('pageloaded', () => {
             }
         });
 
-        // Confirmar eliminar persona
         document.getElementById('btnConfirmDeletePerson')?.addEventListener('click', async () => {
             const id   = document.getElementById('deletePersonId').value;
             const data = await api.put(`${ctrl}?action=delete_person`, { id: parseInt(id) });
@@ -256,7 +277,6 @@ document.addEventListener('pageloaded', () => {
             }
         });
 
-        // Búsqueda
         document.getElementById('btnGraduateSearch')?.addEventListener('click', () => {
             searchTerm = document.getElementById('graduateSearch').value.trim();
             loadPeople(0);

@@ -4,7 +4,8 @@ require_once '../includes/db.php';
 error_reporting(0);
 ini_set('display_errors', 0);
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE)
+    session_start();
 
 header('Content-Type: application/json');
 
@@ -27,7 +28,8 @@ if ($method === 'GET') {
             echo json_encode(['error' => true, 'msg' => 'Ingresá un DNI.']);
             exit;
         }
-        $row = mysqli_fetch_assoc(mysqli_query($conn,
+        $row = mysqli_fetch_assoc(mysqli_query(
+            $conn,
             "SELECT id, first_name, last_name, dni, sex_id, birthday
              FROM people WHERE dni = '$dni' AND enabled = 1"
         ));
@@ -41,19 +43,21 @@ if ($method === 'GET') {
 
     // Listado de personas con sus certificaciones
     if ($action === 'list') {
-        $page   = max(0, intval($_GET['page'] ?? 0));
-        $offset = $page * 10;
+        $page = max(0, intval($_GET['page'] ?? 0));
+        $limit = min(100, max(1, intval($_GET['limit'] ?? 10)));
+        $offset = $page * $limit;
         $search = trim($_GET['s'] ?? '');
 
         $where = "p.enabled = 1";
         if ($search) {
-            $s     = mysqli_real_escape_string($conn, $search);
+            $s = mysqli_real_escape_string($conn, $search);
             $where .= " AND (p.first_name LIKE '%$s%'
                          OR p.last_name  LIKE '%$s%'
                          OR p.dni        LIKE '%$s%')";
         }
 
-        $total = mysqli_fetch_row(mysqli_query($conn,
+        $total = mysqli_fetch_row(mysqli_query(
+            $conn,
             "SELECT COUNT(*) FROM people p WHERE $where"
         ))[0];
 
@@ -68,11 +72,12 @@ if ($method === 'GET') {
                 WHERE $where
                 GROUP BY p.id, p.first_name, p.last_name, p.dni
                 ORDER BY p.last_name, p.first_name
-                LIMIT $offset, 10";
+                LIMIT $offset, $limit";
 
-        $res  = mysqli_query($conn, $sql);
+        $res = mysqli_query($conn, $sql);
         $rows = [];
-        while ($row = mysqli_fetch_assoc($res)) $rows[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $rows[] = $row;
 
         echo json_encode(['error' => false, 'total' => $total, 'people' => $rows]);
         exit;
@@ -93,28 +98,32 @@ if ($method === 'GET') {
                 WHERE c.person_id = $person_id AND c.enabled = 1
                 ORDER BY c.certification_date DESC";
 
-        $res  = mysqli_query($conn, $sql);
+        $res = mysqli_query($conn, $sql);
         $rows = [];
-        while ($row = mysqli_fetch_assoc($res)) $rows[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $rows[] = $row;
         echo json_encode(['error' => false, 'certs' => $rows]);
         exit;
     }
 
     // Cursos disponibles para el select
     if ($action === 'select_courses') {
-        $res     = mysqli_query($conn,
+        $res = mysqli_query(
+            $conn,
             "SELECT id, description, type FROM courses WHERE enabled = 1 ORDER BY type, description"
         );
         $courses = [];
-        while ($row = mysqli_fetch_assoc($res)) $courses[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $courses[] = $row;
         echo json_encode(['error' => false, 'courses' => $courses]);
         exit;
     }
 
     // Detalle de una persona
     if ($action === 'single_person') {
-        $id  = intval($_GET['id']);
-        $row = mysqli_fetch_assoc(mysqli_query($conn,
+        $id = intval($_GET['id']);
+        $row = mysqli_fetch_assoc(mysqli_query(
+            $conn,
             "SELECT p.id, p.first_name, p.last_name, p.dni, p.birthday, p.sex_id, s.description AS sex
              FROM people p
              JOIN sex s ON s.id = p.sex_id
@@ -135,10 +144,10 @@ if ($method === 'POST' && $action === 'create_person') {
     $body = json_decode(file_get_contents('php://input'), true);
 
     $firstName = mysqli_real_escape_string($conn, trim($body['first_name'] ?? ''));
-    $lastName  = mysqli_real_escape_string($conn, trim($body['last_name']  ?? ''));
-    $dni       = mysqli_real_escape_string($conn, trim($body['dni']        ?? ''));
-    $sex_id    = intval($body['sex_id']   ?? 0);
-    $birthday  = mysqli_real_escape_string($conn, trim($body['birthday']   ?? ''));
+    $lastName = mysqli_real_escape_string($conn, trim($body['last_name'] ?? ''));
+    $dni = mysqli_real_escape_string($conn, trim($body['dni'] ?? ''));
+    $sex_id = intval($body['sex_id'] ?? 0);
+    $birthday = mysqli_real_escape_string($conn, trim($body['birthday'] ?? ''));
 
     if (!$firstName || !$lastName || !$dni || !$sex_id || !$birthday) {
         echo json_encode(['error' => true, 'msg' => 'Todos los campos son obligatorios.']);
@@ -149,7 +158,8 @@ if ($method === 'POST' && $action === 'create_person') {
         exit;
     }
 
-    $dup = mysqli_fetch_row(mysqli_query($conn,
+    $dup = mysqli_fetch_row(mysqli_query(
+        $conn,
         "SELECT id FROM people WHERE dni = '$dni' AND enabled = 1"
     ));
     if ($dup) {
@@ -182,7 +192,8 @@ if ($method === 'POST' && $action === 'create_cert') {
         exit;
     }
 
-    $dup = mysqli_fetch_row(mysqli_query($conn,
+    $dup = mysqli_fetch_row(mysqli_query(
+        $conn,
         "SELECT id FROM certifications
          WHERE person_id = $person_id AND course_id = $course_id AND enabled = 1"
     ));
@@ -194,10 +205,11 @@ if ($method === 'POST' && $action === 'create_cert') {
     $qr_code = bin2hex(random_bytes(10));
 
     require_once '../private/libs/phpqrcode/qrlib.php';
-    $qr_dir  = '../private/qr_images/' . date('Y') . '/' . date('m') . '/';
-    if (!is_dir($qr_dir)) mkdir($qr_dir, 0755, true);
+    $qr_dir = '../private/qr_images/' . date('Y') . '/' . date('m') . '/';
+    if (!is_dir($qr_dir))
+        mkdir($qr_dir, 0755, true);
     $qr_file = $qr_dir . $qr_code . '.png';
-    $qr_url  = 'http://localhost/gqr/scan.php?code=' . $qr_code;
+    $qr_url = 'http://localhost/gqr/scan.php?code=' . $qr_code;
     QRcode::png($qr_url, $qr_file, QR_ECLEVEL_M, 6, 2);
 
     $qr_path = 'private/qr_images/' . date('Y') . '/' . date('m') . '/' . $qr_code . '.png';
@@ -217,7 +229,7 @@ if ($method === 'POST' && $action === 'create_cert') {
 
 if ($method === 'PUT' && $action === 'delete_cert') {
     $body = json_decode(file_get_contents('php://input'), true);
-    $id   = intval($body['id'] ?? 0);
+    $id = intval($body['id'] ?? 0);
     if (mysqli_query($conn, "UPDATE certifications SET enabled = 0 WHERE id = $id")) {
         echo json_encode(['error' => false, 'msg' => 'Certificación eliminada correctamente.']);
     } else {
@@ -230,7 +242,7 @@ if ($method === 'PUT' && $action === 'delete_cert') {
 
 if ($method === 'PUT' && $action === 'delete_person') {
     $body = json_decode(file_get_contents('php://input'), true);
-    $id   = intval($body['id'] ?? 0);
+    $id = intval($body['id'] ?? 0);
     if (mysqli_query($conn, "UPDATE people SET enabled = 0 WHERE id = $id")) {
         echo json_encode(['error' => false, 'msg' => 'Persona eliminada correctamente.']);
     } else {

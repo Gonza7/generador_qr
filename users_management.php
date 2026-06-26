@@ -16,6 +16,9 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
   <button class="btn btn-secondary" id="btnUserReset">
     <i class="bi bi-x-lg"></i>
   </button>
+  <button class="btn btn-success ms-auto" id="btnGoRegisterUser">
+    <i class="bi bi-person-plus me-1"></i>Nuevo usuario
+  </button>
 </div>
 
 <!-- Tabla -->

@@ -15,6 +15,9 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 1) {
   <button class="btn btn-secondary" id="btnGraduateReset">
     <i class="bi bi-x-lg"></i>
   </button>
+  <button class="btn btn-success ms-auto" id="btnGoRegisterPerson">
+    <i class="bi bi-person-plus me-1"></i>Nueva persona
+  </button>
 </div>
 
 <div class="card shadow-sm">

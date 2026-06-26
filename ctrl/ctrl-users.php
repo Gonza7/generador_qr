@@ -1,7 +1,8 @@
 <?php
 require_once '../includes/db.php';
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE)
+    session_start();
 
 header('Content-Type: application/json');
 
@@ -12,20 +13,21 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
-$level  = $_SESSION['level'];
+$level = $_SESSION['level'];
 
 // ── GET ──────────────────────────────────────────────────────
 
 if ($method === 'GET') {
 
     if ($action === 'list') {
-        $page   = max(0, intval($_GET['page'] ?? 0));
-        $offset = $page * 10;
+        $page = max(0, intval($_GET['page'] ?? 0));
+        $limit = min(100, max(1, intval($_GET['limit'] ?? 10)));
+        $offset = $page * $limit;
         $search = trim($_GET['s'] ?? '');
 
         $where = "u.enabled = 1";
         if ($search) {
-            $s     = mysqli_real_escape_string($conn, $search);
+            $s = mysqli_real_escape_string($conn, $search);
             $where .= " AND (u.first_name LIKE '%$s%'
                          OR u.last_name  LIKE '%$s%'
                          OR u.dni        LIKE '%$s%')";
@@ -41,18 +43,19 @@ if ($method === 'GET') {
                 JOIN roles r ON r.id = u.role_id
                 WHERE $where
                 ORDER BY u.last_name, u.first_name
-                LIMIT $offset, 10";
+                LIMIT $offset, $limit";
 
-        $res   = mysqli_query($conn, $sql);
+        $res = mysqli_query($conn, $sql);
         $users = [];
-        while ($row = mysqli_fetch_assoc($res)) $users[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $users[] = $row;
 
         echo json_encode(['error' => false, 'total' => $total, 'users' => $users]);
         exit;
     }
 
     if ($action === 'single') {
-        $id  = intval($_GET['id']);
+        $id = intval($_GET['id']);
         $sql = "SELECT u.id, u.alias, u.first_name, u.last_name,
                        u.dni, u.sex_id, u.role_id,
                        s.description AS sex, r.name AS role
@@ -71,16 +74,17 @@ if ($method === 'GET') {
     }
 
     if ($action === 'roles') {
-        $res   = mysqli_query($conn, "SELECT id, name FROM roles ORDER BY level");
+        $res = mysqli_query($conn, "SELECT id, name FROM roles ORDER BY level");
         $roles = [];
-        while ($row = mysqli_fetch_assoc($res)) $roles[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $roles[] = $row;
         echo json_encode(['error' => false, 'roles' => $roles]);
         exit;
     }
 
     if ($action === 'check_alias') {
         $alias = strtoupper(mysqli_real_escape_string($conn, trim($_GET['alias'] ?? '')));
-        $res   = mysqli_query($conn, "SELECT id FROM users WHERE alias = '$alias'");
+        $res = mysqli_query($conn, "SELECT id FROM users WHERE alias = '$alias'");
         echo json_encode(['taken' => mysqli_num_rows($res) > 0]);
         exit;
     }
@@ -91,13 +95,13 @@ if ($method === 'GET') {
 if ($method === 'POST' && $action === 'create') {
     $body = json_decode(file_get_contents('php://input'), true);
 
-    $alias     = strtoupper(mysqli_real_escape_string($conn, trim($body['alias']      ?? '')));
+    $alias = strtoupper(mysqli_real_escape_string($conn, trim($body['alias'] ?? '')));
     $firstName = mysqli_real_escape_string($conn, trim($body['first_name'] ?? ''));
-    $lastName  = mysqli_real_escape_string($conn, trim($body['last_name']  ?? ''));
-    $dni       = mysqli_real_escape_string($conn, trim($body['dni']        ?? ''));
-    $sex_id    = intval($body['sex_id']   ?? 0);
-    $role_id   = intval($body['role_id']  ?? 1);
-    $password  = trim($body['password']   ?? '');
+    $lastName = mysqli_real_escape_string($conn, trim($body['last_name'] ?? ''));
+    $dni = mysqli_real_escape_string($conn, trim($body['dni'] ?? ''));
+    $sex_id = intval($body['sex_id'] ?? 0);
+    $role_id = intval($body['role_id'] ?? 1);
+    $password = trim($body['password'] ?? '');
 
     if (!$alias || !$firstName || !$lastName || !$dni || !$sex_id || !$password) {
         echo json_encode(['error' => true, 'msg' => 'Todos los campos son obligatorios.']);
@@ -117,7 +121,7 @@ if ($method === 'POST' && $action === 'create') {
     }
 
     $dupAlias = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM users WHERE alias = '$alias'"))[0];
-    $dupDni   = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM users WHERE dni = '$dni'"))[0];
+    $dupDni = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM users WHERE dni = '$dni'"))[0];
 
     if ($dupAlias > 0) {
         echo json_encode(['error' => true, 'msg' => 'El alias ya está en uso.']);
@@ -134,7 +138,7 @@ if ($method === 'POST' && $action === 'create') {
     }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    $sql  = "INSERT INTO users (alias, password, first_name, last_name, dni, sex_id, role_id)
+    $sql = "INSERT INTO users (alias, password, first_name, last_name, dni, sex_id, role_id)
              VALUES ('$alias', '$hash', '$firstName', '$lastName', '$dni', $sex_id, $role_id)";
 
     if (mysqli_query($conn, $sql)) {
@@ -149,13 +153,13 @@ if ($method === 'POST' && $action === 'create') {
 
 if ($method === 'PUT') {
     $body = json_decode(file_get_contents('php://input'), true);
-    $id   = intval($body['id'] ?? 0);
+    $id = intval($body['id'] ?? 0);
 
     if ($action === 'update_data') {
         $firstName = mysqli_real_escape_string($conn, trim($body['first_name'] ?? ''));
-        $lastName  = mysqli_real_escape_string($conn, trim($body['last_name']  ?? ''));
-        $dni       = mysqli_real_escape_string($conn, trim($body['dni']        ?? ''));
-        $sex_id    = intval($body['sex_id'] ?? 0);
+        $lastName = mysqli_real_escape_string($conn, trim($body['last_name'] ?? ''));
+        $dni = mysqli_real_escape_string($conn, trim($body['dni'] ?? ''));
+        $sex_id = intval($body['sex_id'] ?? 0);
 
         if (!$firstName || !$lastName || !$dni || !$sex_id) {
             echo json_encode(['error' => true, 'msg' => 'Todos los campos son obligatorios.']);
@@ -166,7 +170,8 @@ if ($method === 'PUT') {
             exit;
         }
 
-        $dupDni = mysqli_fetch_row(mysqli_query($conn,
+        $dupDni = mysqli_fetch_row(mysqli_query(
+            $conn,
             "SELECT COUNT(*) FROM users WHERE dni = '$dni' AND id != $id AND enabled = 1"
         ))[0];
         if ($dupDni > 0) {

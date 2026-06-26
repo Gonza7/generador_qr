@@ -1,7 +1,8 @@
 <?php
 require_once '../includes/db.php';
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE)
+    session_start();
 
 header('Content-Type: application/json');
 
@@ -18,21 +19,23 @@ $action = $_GET['action'] ?? '';
 if ($method === 'GET') {
 
     if ($action === 'list') {
-        $page   = max(0, intval($_GET['page'] ?? 0));
-        $offset = $page * 10;
+        $page = max(0, intval($_GET['page'] ?? 0));
+        $limit = min(100, max(1, intval($_GET['limit'] ?? 10)));
+        $offset = $page * $limit;
         $search = trim($_GET['s'] ?? '');
-        $type   = trim($_GET['type'] ?? '');
+        $type = trim($_GET['type'] ?? '');
 
         $where = "enabled = 1";
         if ($search) {
-            $s     = mysqli_real_escape_string($conn, $search);
+            $s = mysqli_real_escape_string($conn, $search);
             $where .= " AND description LIKE '%$s%'";
         }
         if ($type === 'carrera' || $type === 'curso') {
             $where .= " AND type = '$type'";
         }
 
-        $total = mysqli_fetch_row(mysqli_query($conn,
+        $total = mysqli_fetch_row(mysqli_query(
+            $conn,
             "SELECT COUNT(*) FROM courses WHERE $where"
         ))[0];
 
@@ -40,19 +43,21 @@ if ($method === 'GET') {
                 FROM courses
                 WHERE $where
                 ORDER BY type, description
-                LIMIT $offset, 10";
+                LIMIT $offset, $limit";
 
-        $res     = mysqli_query($conn, $sql);
+        $res = mysqli_query($conn, $sql);
         $courses = [];
-        while ($row = mysqli_fetch_assoc($res)) $courses[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $courses[] = $row;
 
         echo json_encode(['error' => false, 'total' => $total, 'courses' => $courses]);
         exit;
     }
 
     if ($action === 'single') {
-        $id  = intval($_GET['id']);
-        $row = mysqli_fetch_assoc(mysqli_query($conn,
+        $id = intval($_GET['id']);
+        $row = mysqli_fetch_assoc(mysqli_query(
+            $conn,
             "SELECT id, description, type, duration, notes
              FROM courses WHERE id = $id AND enabled = 1"
         ));
@@ -66,14 +71,15 @@ if ($method === 'GET') {
 
     // Listado simple para usar en selects (ej: al registrar egresado)
     if ($action === 'select') {
-        $type  = trim($_GET['type'] ?? '');
+        $type = trim($_GET['type'] ?? '');
         $where = "enabled = 1";
         if ($type === 'carrera' || $type === 'curso') {
             $where .= " AND type = '$type'";
         }
-        $res     = mysqli_query($conn, "SELECT id, description, type FROM courses WHERE $where ORDER BY type, description");
+        $res = mysqli_query($conn, "SELECT id, description, type FROM courses WHERE $where ORDER BY type, description");
         $courses = [];
-        while ($row = mysqli_fetch_assoc($res)) $courses[] = $row;
+        while ($row = mysqli_fetch_assoc($res))
+            $courses[] = $row;
         echo json_encode(['error' => false, 'courses' => $courses]);
         exit;
     }
@@ -85,9 +91,9 @@ if ($method === 'POST' && $action === 'create') {
     $body = json_decode(file_get_contents('php://input'), true);
 
     $description = mysqli_real_escape_string($conn, trim($body['description'] ?? ''));
-    $type        = trim($body['type'] ?? '');
-    $duration    = mysqli_real_escape_string($conn, trim($body['duration'] ?? ''));
-    $notes       = mysqli_real_escape_string($conn, trim($body['notes'] ?? ''));
+    $type = trim($body['type'] ?? '');
+    $duration = mysqli_real_escape_string($conn, trim($body['duration'] ?? ''));
+    $notes = mysqli_real_escape_string($conn, trim($body['notes'] ?? ''));
 
     if (!$description) {
         echo json_encode(['error' => true, 'msg' => 'El nombre es obligatorio.']);
@@ -98,7 +104,8 @@ if ($method === 'POST' && $action === 'create') {
         exit;
     }
 
-    $dup = mysqli_fetch_row(mysqli_query($conn,
+    $dup = mysqli_fetch_row(mysqli_query(
+        $conn,
         "SELECT COUNT(*) FROM courses WHERE description = '$description' AND enabled = 1"
     ))[0];
     if ($dup > 0) {
@@ -108,8 +115,8 @@ if ($method === 'POST' && $action === 'create') {
 
     $sql = "INSERT INTO courses (description, type, duration, notes)
             VALUES ('$description', '$type', " .
-            ($duration ? "'$duration'" : 'NULL') . ", " .
-            ($notes    ? "'$notes'"    : 'NULL') . ")";
+        ($duration ? "'$duration'" : 'NULL') . ", " .
+        ($notes ? "'$notes'" : 'NULL') . ")";
 
     if (mysqli_query($conn, $sql)) {
         echo json_encode(['error' => false, 'msg' => 'Curso registrado correctamente.', 'id' => mysqli_insert_id($conn)]);
@@ -123,13 +130,13 @@ if ($method === 'POST' && $action === 'create') {
 
 if ($method === 'PUT') {
     $body = json_decode(file_get_contents('php://input'), true);
-    $id   = intval($body['id'] ?? 0);
+    $id = intval($body['id'] ?? 0);
 
     if ($action === 'update') {
         $description = mysqli_real_escape_string($conn, trim($body['description'] ?? ''));
-        $type        = trim($body['type'] ?? '');
-        $duration    = mysqli_real_escape_string($conn, trim($body['duration'] ?? ''));
-        $notes       = mysqli_real_escape_string($conn, trim($body['notes'] ?? ''));
+        $type = trim($body['type'] ?? '');
+        $duration = mysqli_real_escape_string($conn, trim($body['duration'] ?? ''));
+        $notes = mysqli_real_escape_string($conn, trim($body['notes'] ?? ''));
 
         if (!$description) {
             echo json_encode(['error' => true, 'msg' => 'El nombre es obligatorio.']);
@@ -140,7 +147,8 @@ if ($method === 'PUT') {
             exit;
         }
 
-        $dup = mysqli_fetch_row(mysqli_query($conn,
+        $dup = mysqli_fetch_row(mysqli_query(
+            $conn,
             "SELECT COUNT(*) FROM courses WHERE description = '$description' AND enabled = 1 AND id != $id"
         ))[0];
         if ($dup > 0) {
@@ -152,7 +160,7 @@ if ($method === 'PUT') {
                 SET description = '$description',
                     type        = '$type',
                     duration    = " . ($duration ? "'$duration'" : 'NULL') . ",
-                    notes       = " . ($notes    ? "'$notes'"    : 'NULL') . "
+                    notes       = " . ($notes ? "'$notes'" : 'NULL') . "
                 WHERE id = $id";
 
         if (mysqli_query($conn, $sql)) {
@@ -165,7 +173,8 @@ if ($method === 'PUT') {
 
     if ($action === 'delete') {
         // Verificar que no tenga certificaciones activas
-        $used = mysqli_fetch_row(mysqli_query($conn,
+        $used = mysqli_fetch_row(mysqli_query(
+            $conn,
             "SELECT COUNT(*) FROM certifications WHERE course_id = $id AND enabled = 1"
         ))[0];
         if ($used > 0) {
