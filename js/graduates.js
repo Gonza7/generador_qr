@@ -59,10 +59,10 @@ document.addEventListener('pageloaded', () => {
         document.getElementById('btnRegisterPerson')?.addEventListener('click', async () => {
             const body = {
                 first_name: document.getElementById('regFirstName').value.trim(),
-                last_name:  document.getElementById('regLastName').value.trim(),
-                dni:        document.getElementById('regDni').value.trim(),
-                birthday:   document.getElementById('regBirthday').value,
-                sex_id:     parseInt(document.querySelector('input[name=regSex]:checked')?.value || 0)
+                last_name: document.getElementById('regLastName').value.trim(),
+                dni: document.getElementById('regDni').value.trim(),
+                birthday: document.getElementById('regBirthday').value,
+                sex_id: parseInt(document.querySelector('input[name=regSex]:checked')?.value || 0)
             };
 
             const data = await api.post(`${ctrl}?action=create_person`, body);
@@ -79,25 +79,25 @@ document.addEventListener('pageloaded', () => {
     // ── Listado ───────────────────────────────────────────────
 
     const initList = () => {
-        const certsModal  = new bootstrap.Modal(document.getElementById('certsModal'));
-        const qrModal     = new bootstrap.Modal(document.getElementById('qrModal'));
+        const certsModal = new bootstrap.Modal(document.getElementById('certsModal'));
+        const qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
         const deleteModal = new bootstrap.Modal(document.getElementById('deletePersonModal'));
-        let currentPage      = 0;
-        let searchTerm       = '';
+        let currentPage = 0;
+        let searchTerm = '';
         let selectedPersonId = null;
-        let rowsPerPage      = 10;
+        let rowsPerPage = 10;
 
         const renderPagination = (total) => {
             const pages = Math.ceil(total / rowsPerPage);
-            const pag   = document.getElementById('graduatesPagination');
+            const pag = document.getElementById('graduatesPagination');
             if (!pag) return;
 
             pag.innerHTML = `
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <select class="form-select form-select-sm" id="rowsPerPageSelect" style="width:auto;">
-                        <option value="10"  ${rowsPerPage === 10  ? 'selected' : ''}>10 filas</option>
-                        <option value="20"  ${rowsPerPage === 20  ? 'selected' : ''}>20 filas</option>
-                        <option value="50"  ${rowsPerPage === 50  ? 'selected' : ''}>50 filas</option>
+                        <option value="10"  ${rowsPerPage === 10 ? 'selected' : ''}>10 filas</option>
+                        <option value="20"  ${rowsPerPage === 20 ? 'selected' : ''}>20 filas</option>
+                        <option value="50"  ${rowsPerPage === 50 ? 'selected' : ''}>50 filas</option>
                         <option value="100" ${rowsPerPage === 100 ? 'selected' : ''}>100 filas</option>
                     </select>
                     <button class="btn btn-sm btn-outline-dark" id="btnPrevPage" ${currentPage === 0 ? 'disabled' : ''}>
@@ -129,7 +129,7 @@ document.addEventListener('pageloaded', () => {
 
         const loadPeople = async (page = 0) => {
             currentPage = page;
-            const data  = await api.get(
+            const data = await api.get(
                 `${ctrl}?action=list&page=${page}&s=${encodeURIComponent(searchTerm)}&limit=${rowsPerPage}`
             );
             const tbody = document.getElementById('graduatesTableBody');
@@ -160,7 +160,7 @@ document.addEventListener('pageloaded', () => {
         };
 
         const loadCerts = async (person_id) => {
-            const data  = await api.get(`${ctrl}?action=person_certs&person_id=${person_id}`);
+            const data = await api.get(`${ctrl}?action=person_certs&person_id=${person_id}`);
             const tbody = document.getElementById('certsTableBody');
 
             if (!data.certs?.length) {
@@ -192,7 +192,7 @@ document.addEventListener('pageloaded', () => {
 
         const loadCoursesSelect = async () => {
             const data = await api.get(`${ctrl}?action=select_courses`);
-            const sel  = document.getElementById('certCourse');
+            const sel = document.getElementById('certCourse');
             sel.innerHTML = '<option value="">— Seleccioná un curso —</option>';
             data.courses?.forEach(c => {
                 sel.innerHTML += `<option value="${c.id}">[${c.type}] ${c.description}</option>`;
@@ -231,8 +231,8 @@ document.addEventListener('pageloaded', () => {
 
         document.getElementById('btnAddCert')?.addEventListener('click', async () => {
             const body = {
-                person_id:          parseInt(selectedPersonId),
-                course_id:          parseInt(document.getElementById('certCourse').value || 0),
+                person_id: parseInt(selectedPersonId),
+                course_id: parseInt(document.getElementById('certCourse').value || 0),
                 certification_date: document.getElementById('certDate').value
             };
 
@@ -240,7 +240,7 @@ document.addEventListener('pageloaded', () => {
             showAlert('certsAlert', data.error, data.msg);
             if (!data.error) {
                 document.getElementById('certCourse').value = '';
-                document.getElementById('certDate').value   = '';
+                document.getElementById('certDate').value = '';
                 await loadCerts(selectedPersonId);
                 loadPeople(currentPage);
             }
@@ -251,7 +251,7 @@ document.addEventListener('pageloaded', () => {
             if (btnQr) {
                 document.getElementById('qrModalBody').innerHTML =
                     `<img src="${btnQr.dataset.path}" class="img-fluid" alt="QR">`;
-                document.getElementById('btnDownloadQr').href     = btnQr.dataset.path;
+                document.getElementById('btnDownloadQr').href = btnQr.dataset.path;
                 document.getElementById('btnDownloadQr').download = `QR_${btnQr.dataset.code}.png`;
                 qrModal.show();
             }
@@ -269,7 +269,7 @@ document.addEventListener('pageloaded', () => {
         });
 
         document.getElementById('btnConfirmDeletePerson')?.addEventListener('click', async () => {
-            const id   = document.getElementById('deletePersonId').value;
+            const id = document.getElementById('deletePersonId').value;
             const data = await api.put(`${ctrl}?action=delete_person`, { id: parseInt(id) });
             showAlert('deletePersonAlert', data.error, data.msg);
             if (!data.error) {
@@ -290,10 +290,144 @@ document.addEventListener('pageloaded', () => {
             if (e.key === 'Enter') document.getElementById('btnGraduateSearch').click();
         });
 
+        // ── Asignación masiva ─────────────────────────────────────────
+        const bulkModal = new bootstrap.Modal(document.getElementById('bulkCertModal'));
+        let bulkPeople = [];
+        let bulkSearchTerm = '';
+
+        const loadBulkCourses = async () => {
+            const data = await api.get(`${ctrl}?action=select_courses`);
+            const sel = document.getElementById('bulkCourse');
+            sel.innerHTML = '<option value="">— Seleccioná un curso —</option>';
+            data.courses?.forEach(c => {
+                sel.innerHTML += `<option value="${c.id}">[${c.type}] ${c.description}</option>`;
+            });
+        };
+
+        const loadBulkPeople = async (search = '') => {
+            const data = await api.get(`${ctrl}?action=list&page=0&limit=500&s=${encodeURIComponent(search)}`);
+            bulkPeople = data.people || [];
+            renderBulkTable();
+        };
+
+        const renderBulkTable = () => {
+            const checked = getCheckedIds();
+            const tbody = document.getElementById('bulkTableBody');
+
+            if (!bulkPeople.length) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-3 text-muted">Sin resultados.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = bulkPeople.map(p => `
+        <tr>
+            <td class="text-center">
+                <input type="checkbox" class="bulkChk" value="${p.person_id}"
+                       ${checked.has(String(p.person_id)) ? 'checked' : ''}>
+            </td>
+            <td>${p.last_name}, ${p.first_name}</td>
+            <td>${p.dni}</td>
+        </tr>`).join('');
+
+            updateCount();
+        };
+
+        const getCheckedIds = () => {
+            const ids = new Set();
+            document.querySelectorAll('.bulkChk:checked').forEach(c => ids.add(c.value));
+            return ids;
+        };
+
+        const updateCount = () => {
+            const n = document.querySelectorAll('.bulkChk:checked').length;
+            document.getElementById('bulkSelectedCount').textContent = `${n} seleccionada(s)`;
+        };
+
+        document.getElementById('btnBulkCert')?.addEventListener('click', async () => {
+            document.getElementById('bulkAlert').innerHTML = '';
+            document.getElementById('bulkDate').value = '';
+            bulkSearchTerm = '';
+            document.getElementById('bulkSearch').value = '';
+            await loadBulkCourses();
+            await loadBulkPeople();
+            bulkModal.show();
+        });
+
+        document.getElementById('bulkTableBody')?.addEventListener('change', e => {
+            if (e.target.classList.contains('bulkChk')) updateCount();
+        });
+
+        document.getElementById('chkAll')?.addEventListener('change', function () {
+            document.querySelectorAll('.bulkChk').forEach(c => c.checked = this.checked);
+            updateCount();
+        });
+
+        document.getElementById('btnSelectAll')?.addEventListener('click', () => {
+            document.querySelectorAll('.bulkChk').forEach(c => c.checked = true);
+            document.getElementById('chkAll').checked = true;
+            updateCount();
+        });
+
+        document.getElementById('btnDeselectAll')?.addEventListener('click', () => {
+            document.querySelectorAll('.bulkChk').forEach(c => c.checked = false);
+            document.getElementById('chkAll').checked = false;
+            updateCount();
+        });
+
+        document.getElementById('btnBulkSearch')?.addEventListener('click', async () => {
+            bulkSearchTerm = document.getElementById('bulkSearch').value.trim();
+            await loadBulkPeople(bulkSearchTerm);
+        });
+
+        document.getElementById('btnBulkReset')?.addEventListener('click', async () => {
+            bulkSearchTerm = '';
+            document.getElementById('bulkSearch').value = '';
+            await loadBulkPeople();
+        });
+
+        document.getElementById('bulkSearch')?.addEventListener('keydown', e => {
+            if (e.key === 'Enter') document.getElementById('btnBulkSearch').click();
+        });
+
+        document.getElementById('btnConfirmBulk')?.addEventListener('click', async () => {
+            const person_ids = [...getCheckedIds()].map(Number);
+            const course_id = document.getElementById('bulkCourse').value;
+            const cert_date = document.getElementById('bulkDate').value;
+
+            if (!person_ids.length) {
+                showAlert('bulkAlert', true, 'Seleccioná al menos una persona.');
+                return;
+            }
+            if (!course_id) {
+                showAlert('bulkAlert', true, 'Seleccioná un curso.');
+                return;
+            }
+            if (!cert_date) {
+                showAlert('bulkAlert', true, 'Ingresá la fecha de certificación.');
+                return;
+            }
+
+            document.getElementById('btnConfirmBulk').disabled = true;
+
+            const data = await api.post(`${ctrl}?action=bulk_cert`, {
+                person_ids,
+                course_id: parseInt(course_id),
+                certification_date: cert_date
+            });
+
+            showAlert('bulkAlert', data.error, data.msg, true);
+            document.getElementById('btnConfirmBulk').disabled = false;
+
+            if (!data.error) {
+                loadPeople(currentPage);
+            }
+        });
+
         loadPeople(0);
+
     };
 
     // ── Inicialización ────────────────────────────────────────
-    if (document.getElementById('btnSearchDni'))       initRegister();
+    if (document.getElementById('btnSearchDni')) initRegister();
     if (document.getElementById('graduatesTableBody')) initList();
 });
