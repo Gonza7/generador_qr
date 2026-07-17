@@ -1,8 +1,9 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 2) {
-    echo '<div class="alert alert-danger">Sin autorización.</div>';
-    exit;
+if (session_status() === PHP_SESSION_NONE)
+  session_start();
+if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 99) {
+  echo '<div class="alert alert-danger">Esta sección no está disponible.</div>';
+  exit;
 }
 ?>
 
@@ -19,8 +20,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 2) {
           Primero buscá por DNI para evitar duplicados.
         </p>
         <div class="d-flex gap-2 mb-3">
-          <input type="text" class="form-control" id="searchDni"
-                 placeholder="DNI sin puntos" maxlength="8">
+          <input type="text" class="form-control" id="searchDni" placeholder="DNI sin puntos" maxlength="8">
           <button class="btn btn-primary" id="btnSearchDni">
             <i class="bi bi-search"></i> Buscar
           </button>
