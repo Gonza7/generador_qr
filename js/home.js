@@ -92,6 +92,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'users_management.php':   { icon: 'bi-gear',          bg: '#f1efe8', color: '#444441', desc: 'Gestionar usuarios del sistema' },
         'reports.php':            { icon: 'bi-bar-chart',     bg: '#fbeaf0', color: '#72243e', desc: 'Ver y exportar certificaciones' },
         'scan_redirect.php':      { icon: 'bi-qr-code-scan',  bg: '#e1f5ee', color: '#0f6e56', desc: 'Verificar un título escaneado' },
+        'enrollments_admin.php': { icon: 'bi-person-lines-fill', bg: '#e1f5ee', color: '#0f6e56', desc: 'Gestionar inscripciones a cursos' },
+        'subjects_admin.php': { icon: 'bi-journal-text', bg: '#eeedfe', color: '#3c3489', desc: 'Gestionar materias de los cursos' },
     };
 
     const showHome = () => {

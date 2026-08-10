@@ -44,11 +44,12 @@ const api = {
 
 // ─── Alertas ─────────────────────────────────────────────────
 
-const showAlert = (containerId, error, msg, autohide = true) => {
+const showAlert = (containerId, error, msg, persist = false) => {
     const el  = document.getElementById(containerId);
+    if (!el) return;
     const cls = error ? 'alert-danger' : 'alert-success';
     el.innerHTML = `<div class="alert ${cls} py-2 mb-0">${msg}</div>`;
-    if (autohide) {
+    if (!persist) {
         setTimeout(() => el.innerHTML = '', 2500);
     }
 };

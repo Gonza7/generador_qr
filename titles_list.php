@@ -6,7 +6,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
 }
 ?>
 
-<!-- Filtros -->
 <div class="d-flex gap-2 mb-3 flex-wrap">
     <input type="text" class="form-control" id="courseSearch"
            placeholder="Buscar por nombre" style="max-width:280px;">
@@ -26,7 +25,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
     </button>
 </div>
 
-<!-- Tabla -->
 <div class="card shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -36,23 +34,26 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
                         <th>Nombre</th>
                         <th>Tipo</th>
                         <th>Duración</th>
+                        <th>Inscripciones</th>
+                        <th>Clases</th>
+                        <th>Límite</th>
                         <th class="text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="coursesTableBody">
-                    <tr><td colspan="4" class="text-center py-3">Cargando...</td></tr>
+                    <tr><td colspan="7" class="text-center py-3">Cargando...</td></tr>
                 </tbody>
             </table>
         </div>
     </div>
 </div>
 
-<div id="coursesPagination" class="d-flex justify-content-center gap-2 mt-3"></div>
+<div id="coursesPagination" class="mt-3"></div>
 <div id="coursesAlert" class="mt-2"></div>
 
 <!-- Modal crear / editar -->
 <div class="modal fade" id="courseModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header bg-dark text-white">
                 <h5 class="modal-title" id="courseModalTitle">Nuevo curso</h5>
@@ -61,13 +62,15 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
             </div>
             <div class="modal-body">
                 <div id="courseModalAlert"></div>
+
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Nombre</label>
                     <input type="text" class="form-control" id="courseDescription"
-                           placeholder="Ej: Ingeniería en Sistemas de Información">
+                           placeholder="Ej: Diplomatura en Redes Informáticas">
                 </div>
+
                 <div class="row mb-3">
-                    <div class="col">
+                    <div class="col-md-4">
                         <label class="form-label fw-semibold">Tipo</label>
                         <select class="form-select" id="courseType">
                             <option value="">— Seleccioná —</option>
@@ -75,15 +78,43 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
                             <option value="curso">Curso</option>
                         </select>
                     </div>
-                    <div class="col">
+                    <div class="col-md-4">
                         <label class="form-label fw-semibold">Duración</label>
                         <input type="text" class="form-control" id="courseDuration"
-                               placeholder="Ej: 5 años, 80 horas">
+                               placeholder="Ej: 6 meses, 80 horas">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Límite de inscripciones</label>
+                        <input type="number" class="form-control" id="courseLimit"
+                               min="0" placeholder="Sin límite">
                     </div>
                 </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Apertura de inscripciones</label>
+                        <input type="date" class="form-control" id="courseEnrollStart">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Cierre de inscripciones</label>
+                        <input type="date" class="form-control" id="courseEnrollEnd">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Inicio de clases</label>
+                        <input type="date" class="form-control" id="courseClassStart">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Fin de clases</label>
+                        <input type="date" class="form-control" id="courseClassEnd">
+                    </div>
+                </div>
+
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Notas</label>
-                    <textarea class="form-control" id="courseNotes" rows="3"
+                    <textarea class="form-control" id="courseNotes" rows="2"
                               placeholder="Descripción adicional (opcional)"></textarea>
                 </div>
             </div>
@@ -117,3 +148,5 @@ if (!isset($_SESSION['user_id']) || $_SESSION['level'] < 3) {
         </div>
     </div>
 </div>
+
+<script src="js/courses.js"></script>

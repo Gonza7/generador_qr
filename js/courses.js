@@ -14,6 +14,8 @@ document.addEventListener('pageloaded', () => {
         return `<span class="badge ${cls}">${type}</span>`;
     };
 
+    const formatDate = (d) => d ? d.split('-').reverse().join('/') : '—';
+
     const renderPagination = (total) => {
         const pages = Math.ceil(total / rowsPerPage);
         const pag   = document.getElementById('coursesPagination');
@@ -52,7 +54,7 @@ document.addEventListener('pageloaded', () => {
         const tbody  = document.getElementById('coursesTableBody');
 
         if (!data.courses?.length) {
-            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3 text-muted">Sin resultados.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Sin resultados.</td></tr>';
             document.getElementById('coursesPagination').innerHTML = '';
             return;
         }
@@ -62,6 +64,17 @@ document.addEventListener('pageloaded', () => {
                 <td>${c.description}</td>
                 <td>${typeBadge(c.type)}</td>
                 <td>${c.duration || '<span class="text-muted">—</span>'}</td>
+                <td>
+                    <span class="text-muted small">
+                        ${formatDate(c.enrollment_start)} → ${formatDate(c.enrollment_end)}
+                    </span>
+                </td>
+                <td>
+                    <span class="text-muted small">
+                        ${formatDate(c.class_start)} → ${formatDate(c.class_end)}
+                    </span>
+                </td>
+                <td>${c.enrollment_limit ? c.enrollment_limit : '<span class="text-muted">Sin límite</span>'}</td>
                 <td class="text-center">
                     <button class="btn btn-sm btn-outline-primary me-1 btnEditCourse" data-id="${c.id}">
                         <i class="bi bi-pencil"></i>
@@ -76,12 +89,39 @@ document.addEventListener('pageloaded', () => {
     };
 
     const clearForm = () => {
-        document.getElementById('courseDescription').value    = '';
-        document.getElementById('courseType').value           = '';
-        document.getElementById('courseDuration').value       = '';
-        document.getElementById('courseNotes').value          = '';
+        ['courseDescription','courseDuration','courseNotes',
+         'courseEnrollStart','courseEnrollEnd','courseClassStart',
+         'courseClassEnd'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('courseType').value         = '';
+        document.getElementById('courseLimit').value        = '';
         document.getElementById('courseModalAlert').innerHTML = '';
     };
+
+    const fillForm = (c) => {
+        document.getElementById('courseDescription').value  = c.description    || '';
+        document.getElementById('courseType').value         = c.type           || '';
+        document.getElementById('courseDuration').value     = c.duration       || '';
+        document.getElementById('courseNotes').value        = c.notes          || '';
+        document.getElementById('courseEnrollStart').value  = c.enrollment_start || '';
+        document.getElementById('courseEnrollEnd').value    = c.enrollment_end   || '';
+        document.getElementById('courseClassStart').value   = c.class_start      || '';
+        document.getElementById('courseClassEnd').value     = c.class_end        || '';
+        document.getElementById('courseLimit').value        = c.enrollment_limit || '';
+    };
+
+    const getFormBody = () => ({
+        description:      document.getElementById('courseDescription').value.trim(),
+        type:             document.getElementById('courseType').value,
+        duration:         document.getElementById('courseDuration').value.trim(),
+        notes:            document.getElementById('courseNotes').value.trim(),
+        enrollment_start: document.getElementById('courseEnrollStart').value,
+        enrollment_end:   document.getElementById('courseEnrollEnd').value,
+        class_start:      document.getElementById('courseClassStart').value,
+        class_end:        document.getElementById('courseClassEnd').value,
+        enrollment_limit: parseInt(document.getElementById('courseLimit').value || 0)
+    });
 
     document.getElementById('btnNewCourse').addEventListener('click', () => {
         editId = null;
@@ -99,11 +139,8 @@ document.addEventListener('pageloaded', () => {
             editId = data.course.id;
             document.getElementById('courseModalTitle').textContent = 'Editar curso';
             document.getElementById('btnSaveCourse').textContent    = 'Actualizar';
-            document.getElementById('courseDescription').value      = data.course.description;
-            document.getElementById('courseType').value             = data.course.type;
-            document.getElementById('courseDuration').value         = data.course.duration || '';
-            document.getElementById('courseNotes').value            = data.course.notes    || '';
-            document.getElementById('courseModalAlert').innerHTML   = '';
+            fillForm(data.course);
+            document.getElementById('courseModalAlert').innerHTML = '';
             courseModal.show();
         }
 
@@ -121,13 +158,7 @@ document.addEventListener('pageloaded', () => {
     });
 
     document.getElementById('btnSaveCourse').addEventListener('click', async () => {
-        const body = {
-            description: document.getElementById('courseDescription').value.trim(),
-            type:        document.getElementById('courseType').value,
-            duration:    document.getElementById('courseDuration').value.trim(),
-            notes:       document.getElementById('courseNotes').value.trim()
-        };
-
+        const body = getFormBody();
         let data;
         if (editId) {
             body.id = editId;
@@ -135,7 +166,6 @@ document.addEventListener('pageloaded', () => {
         } else {
             data = await api.post(`${ctrl}?action=create`, body);
         }
-
         showAlert('courseModalAlert', data.error, data.msg);
         if (!data.error) {
             setTimeout(() => { courseModal.hide(); loadCourses(currentPage); }, 1000);

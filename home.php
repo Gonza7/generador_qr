@@ -67,5 +67,7 @@
   <script src="js/graduates.js"></script>
   <script src="js/home.js"></script>
   <script src="js/reports.js"></script>
+  <script src="js/enrollments_admin.js"></script>
+  <script src="js/subjects_admin.js"></script>
 </body>
 </html>
